@@ -5,8 +5,10 @@
   ],
   "conditions": [
     {
-      "condition": "droploottables:ability",
-      "abilities": ["pickup"]
+      "condition": "droploottables:pokemon_matcher",
+      "matcher": [
+        "ability=pickup"
+      ]
     }
   ]
 }

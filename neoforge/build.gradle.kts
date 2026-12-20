@@ -1,5 +1,5 @@
 plugins {
-    id("com.gradleup.shadow") version "9.2.2"
+    id("com.gradleup.shadow")
     id("dev.architectury.loom")
     id("architectury-plugin")
 }
@@ -16,9 +16,8 @@ loom {
 
 repositories {
     mavenCentral()
-    maven("https://hub.spigotmc.org/nexus/content/groups/public/")
     maven("https://thedarkcolour.github.io/KotlinForForge/")
-    maven("https://maven.neoforged.net/releases/")
+    maven("https://maven.neoforged.net/releases")
 }
 
 val shadowBundle = configurations.create("shadowBundle") {
@@ -37,25 +36,29 @@ dependencies {
         exclude("net.neoforged.fancymodloader", "loader")
     }
 
-    shadowBundle(project(":common", configuration = "transformProductionNeoForge"))
-    project(":common", configuration = "namedElements").let {
-        implementation(it)
-        "developmentNeoForge"(it) { isTransitive = false }
+    implementation(project(":common", configuration = "namedElements"))
+    "developmentNeoForge"(project(":common", configuration = "namedElements")) {
+        isTransitive = false
     }
+    shadowBundle(project(":common", configuration = "transformProductionNeoForge"))
 
     testImplementation("org.junit.jupiter:junit-jupiter-api:${property("junit_version")}")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${property("junit_version")}")
 
-    modImplementation("maven.modrinth:cobblemon-tim-core:${property("tim_core_neoforge_version")}")
-    modImplementation("maven.modrinth:cobblemon-droploottables:${property("droploottables_neoforge_version")}")
+    modImplementation("us.timinc.mc.cobblemon.timcore:neoforge:${property("tim_core_version")}") {
+        isTransitive = false
+    }
+    modRuntimeOnly("us.timinc.mc.cobblemon.droploottables:neoforge:${property("droploottables_version")}") { isTransitive = false }
 }
 
 tasks {
     processResources {
         inputs.property("version", project.version)
+        inputs.property("tim_core_neoforge_version", project.property("tim_core_neoforge_version"))
+        inputs.property("droploottables_neoforge_version", project.property("droploottables_neoforge_version"))
 
         filesMatching("META-INF/neoforge.mods.toml") {
-            @Suppress("DEPRECATION", "We'll think about it when gradle 10 happens")
+            @Suppress("DEPRECATION", "We'll figure it out when Gradle 10 releases")
             expand(project.properties)
         }
     }
@@ -66,15 +69,13 @@ tasks {
     }
 
     sourcesJar {
-        val depSources = project(":common").tasks.sourcesJar
-        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-        dependsOn(depSources)
-        from(depSources.get().archiveFile.map { zipTree(it) }) {
-            exclude("architectury.accessWidener")
-        }
+        dependsOn(project(":common").tasks.named("sourcesJar"))
+        from(project(":common").tasks.named<Jar>("sourcesJar").get().archiveFile.map { zipTree(it) })
     }
 
     shadowJar {
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE
+
         exclude("fabric.mod.json")
         archiveClassifier.set("dev-shadow")
         archiveBaseName.set("${rootProject.property("archives_base_name")}-${project.name}")
@@ -84,6 +85,11 @@ tasks {
     remapJar {
         dependsOn(shadowJar)
         inputFile.set(shadowJar.flatMap { it.archiveFile })
+        archiveBaseName.set("${rootProject.property("archives_base_name")}-${project.name}")
+        archiveVersion.set("${rootProject.version}")
+    }
+
+    remapSourcesJar {
         archiveBaseName.set("${rootProject.property("archives_base_name")}-${project.name}")
         archiveVersion.set("${rootProject.version}")
     }

@@ -1,5 +1,4 @@
 plugins {
-    id("org.jetbrains.kotlin.jvm")
     id("dev.architectury.loom")
     id("architectury-plugin")
 }
@@ -20,10 +19,19 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter-api:${property("junit_version")}")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${property("junit_version")}")
 
-    modImplementation("maven.modrinth:cobblemon-tim-core:${property("tim_core_fabric_version")}")
-    modImplementation("maven.modrinth:cobblemon-droploottables:${property("droploottables_fabric_version")}")
+    modCompileOnly("net.fabricmc.fabric-api:fabric-api:${property("fabric_api_version")}")
+
+    modImplementation("us.timinc.mc.cobblemon.timcore:common:${property("tim_core_version")}") { isTransitive = false }
 }
 
-tasks.test {
-    useJUnitPlatform()
+tasks {
+    remapJar {
+        archiveBaseName.set("${rootProject.property("archives_base_name")}-${project.name}")
+        archiveVersion.set("${rootProject.version}")
+    }
+
+    remapSourcesJar {
+        archiveBaseName.set("${rootProject.property("archives_base_name")}-${project.name}")
+        archiveVersion.set("${rootProject.version}")
+    }
 }
