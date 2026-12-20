@@ -5,8 +5,10 @@
   ],
   "conditions": [
     {
-      "condition": "droploottables:ability",
-      "abilities": ["honeygather"]
+      "condition": "droploottables:pokemon_matcher",
+      "matcher": [
+        "ability=honeygather"
+      ]
     }
   ]
 }
